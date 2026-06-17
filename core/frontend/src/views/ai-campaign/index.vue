@@ -23,7 +23,13 @@
 							<n-input v-model:value="form.campaignName" placeholder="Flatkey US Campaign"></n-input>
 						</n-form-item>
 						<n-form-item label="Sender Gmail">
-							<n-input v-model:value="form.senderEmail" placeholder="sender@gmail.com"></n-input>
+							<div class="sender-control">
+								<n-input v-model:value="form.senderEmail" placeholder="Auto selected Gmail"></n-input>
+								<n-button secondary :loading="loadingRelay" @click="handleAutoSelectGmail">
+									<i class="i-mdi-auto-fix mr-6px"></i>
+									Auto select
+								</n-button>
+							</div>
 						</n-form-item>
 					</div>
 
@@ -56,6 +62,25 @@
 						<span>Click tracking</span>
 					</div>
 
+					<n-form-item label="Test email">
+						<div class="test-control">
+							<n-input v-model:value="form.testRecipientEmail" placeholder="yourname@example.com"></n-input>
+							<n-button :loading="verifyingGmail" @click="handleVerifyGmail">
+								<i class="i-mdi-lan-connect mr-6px"></i>
+								Test SMTP / IMAP
+							</n-button>
+							<n-button
+								type="primary"
+								secondary
+								:loading="sendingTestEmail"
+								:disabled="!canSendTestEmail"
+								@click="handleSendTestEmail">
+								<i class="i-mdi-email-check-outline mr-6px"></i>
+								Send real test
+							</n-button>
+						</div>
+					</n-form-item>
+
 					<n-form-item label="Recipients CSV">
 						<n-input v-model:value="form.recipientCsv" type="textarea" :rows="7"></n-input>
 					</n-form-item>
@@ -65,7 +90,7 @@
 							<i class="i-mdi-shield-check-outline mr-6px"></i>
 							Run preflight
 						</n-button>
-						<n-button type="success" :loading="creatingCampaign" :disabled="!isReady" @click="handleCreateCampaign">
+						<n-button type="success" :loading="creatingCampaign" :disabled="!canCreateCampaign" @click="handleCreateCampaign">
 							<i class="i-mdi-send-clock-outline mr-6px"></i>
 							Create scheduled campaign
 						</n-button>
@@ -122,6 +147,10 @@
 						</div>
 					</div>
 				</div>
+
+				<n-alert v-if="gmailStatus" :type="gmailStatus.type" :bordered="false" class="mt-16px">
+					{{ gmailStatus.text }}
+				</n-alert>
 			</section>
 
 			<section class="panel">
@@ -153,10 +182,16 @@
 
 <script lang="ts" setup>
 import { DataTableColumns, useMessage } from 'naive-ui'
-import { createAiCampaign } from '@/api/modules/aiCampaign'
+import {
+	createAiCampaign,
+	loadBestGmailRelay,
+	sendAiCampaignTestEmail,
+	verifyGmailRelay,
+} from '@/api/modules/aiCampaign'
 import {
 	buildPreflightChecks,
 	CampaignRecipient,
+	GmailRelayCandidate,
 	parseRecipientCsv,
 	personalizeBody,
 	PreflightCheck,
@@ -164,6 +199,12 @@ import {
 
 const message = useMessage()
 const creatingCampaign = ref(false)
+const loadingRelay = ref(false)
+const verifyingGmail = ref(false)
+const sendingTestEmail = ref(false)
+const selectedRelay = ref<GmailRelayCandidate | null>(null)
+const gmailVerified = ref(false)
+const testEmailSent = ref(false)
 const automationResult = ref<null | { groupId: number; templateId: number; taskId: number }>(null)
 
 const defaultBody = `Hi {{first_name}},
@@ -190,6 +231,7 @@ const form = reactive({
 	body: defaultBody,
 	ctaUrl: 'https://flatkey.ai/keys?utm_source=newsletter&utm_medium=email&utm_campaign=us',
 	recipientCsv: 'email,first_name\nalex@example.com,Alex\nsam@example.com,Sam\nlee@example.com,',
+	testRecipientEmail: '',
 	trackOpen: true,
 	trackClick: true,
 })
@@ -235,6 +277,23 @@ const visibleChecks = computed(() => {
 })
 
 const isReady = computed(() => preflightChecks.value.length > 0 && preflightChecks.value.every(check => check.passed))
+const canSendTestEmail = computed(() => {
+	return /.+@.+\..+/.test(form.senderEmail) && /.+@.+\..+/.test(form.testRecipientEmail)
+})
+const canCreateCampaign = computed(() => isReady.value && gmailVerified.value && testEmailSent.value)
+
+const gmailStatus = computed(() => {
+	if (testEmailSent.value) {
+		return { type: 'success' as const, text: `Real test email sent to ${form.testRecipientEmail}.` }
+	}
+	if (gmailVerified.value) {
+		return { type: 'success' as const, text: `SMTP and IMAP passed for ${form.senderEmail}.` }
+	}
+	if (selectedRelay.value) {
+		return { type: 'info' as const, text: `Auto selected Gmail account: ${selectedRelay.value.auth_user}.` }
+	}
+	return null
+})
 
 const metrics = computed(() => [
 	{ label: 'Scheduled recipients', value: recipients.value.length },
@@ -264,6 +323,46 @@ const runPreflight = () => {
 	}
 }
 
+const handleAutoSelectGmail = async () => {
+	try {
+		loadingRelay.value = true
+		const relay = await loadBestGmailRelay()
+		selectedRelay.value = relay
+		form.senderEmail = relay.auth_user
+		gmailVerified.value = false
+		testEmailSent.value = false
+		message.success(`Selected Gmail account: ${relay.auth_user}`)
+	} catch (error) {
+		const detail = error instanceof Error ? error.message : 'No active Gmail account found.'
+		message.error(detail)
+	} finally {
+		loadingRelay.value = false
+	}
+}
+
+const handleVerifyGmail = async () => {
+	try {
+		verifyingGmail.value = true
+		const relay = selectedRelay.value?.auth_user === form.senderEmail
+			? selectedRelay.value
+			: await loadBestGmailRelay()
+		if (relay.auth_user !== form.senderEmail) {
+			form.senderEmail = relay.auth_user
+		}
+		selectedRelay.value = relay
+		await verifyGmailRelay(relay)
+		gmailVerified.value = true
+		testEmailSent.value = false
+		message.success('SMTP and IMAP connectivity passed.')
+	} catch (error) {
+		gmailVerified.value = false
+		const detail = error instanceof Error ? error.message : 'Gmail connectivity test failed.'
+		message.error(detail)
+	} finally {
+		verifyingGmail.value = false
+	}
+}
+
 const buildCampaignDraft = () => ({
 	campaignName: form.campaignName,
 	senderEmail: form.senderEmail,
@@ -276,9 +375,40 @@ const buildCampaignDraft = () => ({
 	trackClick: form.trackClick,
 })
 
+const handleSendTestEmail = async () => {
+	if (!canSendTestEmail.value) {
+		message.warning('Add a sender Gmail and a test recipient first.')
+		return
+	}
+
+	if (!gmailVerified.value) {
+		await handleVerifyGmail()
+	}
+
+	if (!gmailVerified.value) return
+
+	try {
+		sendingTestEmail.value = true
+		await sendAiCampaignTestEmail(buildCampaignDraft(), form.testRecipientEmail)
+		testEmailSent.value = true
+		message.success('Real test email sent. Check the inbox before scheduling the campaign.')
+	} catch (error) {
+		testEmailSent.value = false
+		const detail = error instanceof Error ? error.message : 'Failed to send test email.'
+		message.error(detail)
+	} finally {
+		sendingTestEmail.value = false
+	}
+}
+
 const handleCreateCampaign = async () => {
-	if (!isReady.value) {
+	if (!canCreateCampaign.value) {
 		runPreflight()
+		if (!gmailVerified.value) {
+			message.warning('Run SMTP / IMAP test before creating the campaign.')
+		} else if (!testEmailSent.value) {
+			message.warning('Send a real test email before creating the campaign.')
+		}
 		return
 	}
 
@@ -293,6 +423,21 @@ const handleCreateCampaign = async () => {
 		creatingCampaign.value = false
 	}
 }
+
+watch(() => form.senderEmail, value => {
+	if (selectedRelay.value?.auth_user === value) return
+	selectedRelay.value = null
+	gmailVerified.value = false
+	testEmailSent.value = false
+})
+
+watch(() => [form.subject, form.body, form.ctaUrl], () => {
+	testEmailSent.value = false
+})
+
+onMounted(() => {
+	handleAutoSelectGmail()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -353,6 +498,20 @@ const handleCreateCampaign = async () => {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 12px;
+}
+
+.sender-control,
+.test-control {
+	display: flex;
+	flex-wrap: wrap;
+	width: 100%;
+	gap: 8px;
+}
+
+.sender-control .n-input,
+.test-control .n-input {
+	min-width: 0;
+	flex: 1;
 }
 
 .tracking-row {

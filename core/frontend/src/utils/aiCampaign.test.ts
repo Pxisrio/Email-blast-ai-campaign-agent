@@ -5,6 +5,7 @@ import {
 	getRecipientGreetingName,
 	parseRecipientCsv,
 	personalizeBody,
+	selectBestGmailRelay,
 } from './aiCampaign'
 
 describe('aiCampaign utils', () => {
@@ -119,5 +120,51 @@ describe('aiCampaign utils', () => {
 			template_id: 34,
 			start_time: 1767196800,
 		}))
+	})
+
+	it('selects an active Gmail relay before inactive or non-Gmail relays', () => {
+		const relay = selectBestGmailRelay([
+			{
+				id: 1,
+				rtype: 'sendgrid',
+				relay_host: 'smtp.sendgrid.net',
+				auth_user: 'apikey',
+				auth_password: 'secret',
+				active: 1,
+			},
+			{
+				id: 2,
+				rtype: 'gmail',
+				relay_host: 'smtp.gmail.com',
+				auth_user: 'paused@gmail.com',
+				auth_password: 'secret',
+				active: 0,
+			},
+			{
+				id: 3,
+				rtype: 'gmail',
+				relay_host: 'smtp.gmail.com',
+				auth_user: 'healthy@gmail.com',
+				auth_password: 'secret',
+				active: 1,
+			},
+		])
+
+		expect(relay?.auth_user).toBe('healthy@gmail.com')
+	})
+
+	it('returns null when no usable Gmail relay has credentials', () => {
+		const relay = selectBestGmailRelay([
+			{
+				id: 1,
+				rtype: 'gmail',
+				relay_host: 'smtp.gmail.com',
+				auth_user: '',
+				auth_password: 'secret',
+				active: 1,
+			},
+		])
+
+		expect(relay).toBeNull()
 	})
 })

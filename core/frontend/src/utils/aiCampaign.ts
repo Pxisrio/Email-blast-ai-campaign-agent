@@ -41,6 +41,27 @@ export interface CampaignAutomationIds {
 	templateId?: number
 }
 
+export interface GmailRelayCandidate {
+	id: number
+	rtype?: string
+	relay_host?: string
+	relay_port?: number | string
+	sender_domains?: string[]
+	auth_user: string
+	auth_password: string
+	active?: number
+}
+
+export const selectBestGmailRelay = (relays: GmailRelayCandidate[]) => {
+	return relays.find(relay => {
+		const isGmail =
+			relay.rtype === 'gmail' ||
+			relay.relay_host?.toLowerCase() === 'smtp.gmail.com' ||
+			relay.auth_user.toLowerCase().endsWith('@gmail.com')
+		return isGmail && relay.active !== 0 && Boolean(relay.auth_user) && Boolean(relay.auth_password)
+	}) ?? null
+}
+
 const splitCsvLine = (line: string) => {
 	const cells: string[] = []
 	let current = ''
