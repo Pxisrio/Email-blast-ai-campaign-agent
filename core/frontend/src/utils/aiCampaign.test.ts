@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
 	buildPreflightChecks,
+	buildAutomationInputs,
 	getRecipientGreetingName,
 	parseRecipientCsv,
 	personalizeBody,
@@ -72,5 +73,51 @@ describe('aiCampaign utils', () => {
 			'timezone',
 		])
 	})
-})
 
+	it('builds backend automation inputs for group, subscribers, template, and task', () => {
+		const recipients = parseRecipientCsv('email,first_name\nalex@example.com,Alex\nlee@example.com,')
+		const inputs = buildAutomationInputs({
+			campaignName: 'Flatkey US Campaign',
+			senderEmail: 'sender@gmail.com',
+			subject: 'Cut your AI token bill by 40%',
+			body: 'Hi {{first_name}},\nTry Flatkey here.',
+			ctaUrl: 'https://flatkey.ai/keys',
+			recipients,
+			sendAt: 1767196800000,
+			trackOpen: true,
+			trackClick: true,
+		}, {
+			groupId: 12,
+			templateId: 34,
+		})
+
+		expect(inputs.group).toEqual({
+			create_type: 1,
+			name: 'Flatkey US Campaign',
+			description: 'Created by AI Campaign Agent',
+			double_optin: 0,
+		})
+		expect(inputs.subscribers).toEqual({
+			group_ids: [12],
+			file_data: '',
+			file_type: '',
+			contacts: 'email,attributes\nalex@example.com,"{""first_name"":""Alex""}"\nlee@example.com,"{""first_name"":""there""}"',
+			import_type: 2,
+			overwrite: 0,
+			default_active: 1,
+			status: 1,
+		})
+		expect(inputs.template.html_content).toContain('Hi {{.Subscriber.first_name}},')
+		expect(inputs.template.html_content).toContain('<a href="https://flatkey.ai/keys">here</a>')
+		expect(inputs.task).toEqual(expect.objectContaining({
+			track_open: 1,
+			track_click: 1,
+			addresser: 'sender@gmail.com',
+			full_name: 'sender',
+			subject: 'Cut your AI token bill by 40%',
+			group_id: 12,
+			template_id: 34,
+			start_time: 1767196800,
+		}))
+	})
+})

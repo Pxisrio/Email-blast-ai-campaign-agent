@@ -190,6 +190,23 @@ click tracking 是否开启
 
 全部通过后，再确认发送。
 
+点击：
+
+```text
+Create scheduled campaign
+```
+
+系统会自动完成：
+
+```text
+1. 创建联系人组
+2. 把 email,first_name CSV 转成系统联系人格式并导入
+3. 创建邮件模板
+4. 把 {{first_name}} 转成系统可发送的个性化变量
+5. 创建定时发送任务
+6. 默认开启 open tracking 和 click tracking
+```
+
 建议发送顺序：
 
 ```text
@@ -286,15 +303,16 @@ first_name 自动替换
 first_name 为空时兜底 there
 发送前 preflight 检查
 open/click tracking 默认开启
+自动创建联系人组
+自动导入联系人
+自动创建邮件模板
+自动创建定时发送任务
 指标展示入口
 ```
 
 后续可以继续接入：
 
 ```text
-自动创建联系人组
-自动创建邮件模板
-自动创建定时发送任务
 自动选择健康 Gmail 账号
 自动生成发送后报告
 ```

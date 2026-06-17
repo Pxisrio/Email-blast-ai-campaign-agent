@@ -24,6 +24,23 @@ export interface PreflightCheck {
 
 const DEFAULT_GREETING_NAME = 'there'
 
+export interface CampaignAutomationDraft {
+	campaignName: string
+	senderEmail: string
+	subject: string
+	body: string
+	ctaUrl: string
+	recipients: CampaignRecipient[]
+	sendAt: number
+	trackOpen: boolean
+	trackClick: boolean
+}
+
+export interface CampaignAutomationIds {
+	groupId?: number
+	templateId?: number
+}
+
 const splitCsvLine = (line: string) => {
 	const cells: string[] = []
 	let current = ''
@@ -146,3 +163,76 @@ export const buildPreflightChecks = (draft: CampaignDraft): PreflightCheck[] => 
 	]
 }
 
+const escapeCsvCell = (value: string) => `"${value.replaceAll('"', '""')}"`
+
+const escapeHtml = (value: string) =>
+	value
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;')
+		.replaceAll('"', '&quot;')
+		.replaceAll("'", '&#39;')
+
+export const convertBodyToEmailHtml = (body: string, ctaUrl: string) => {
+	const withTemplateVariable = body.replace(/\{\{\s*first_name\s*\}\}/gi, '{{.Subscriber.first_name}}')
+	const escapedLines = withTemplateVariable.split(/\r?\n/).map(line => escapeHtml(line))
+	const linkedLines = escapedLines.map(line =>
+		line.replace(/\bhere\b/g, `<a href="${escapeHtml(ctaUrl)}">here</a>`)
+	)
+	return linkedLines.map(line => `<p>${line || '&nbsp;'}</p>`).join('\n')
+}
+
+export const buildContactsImportCsv = (recipients: CampaignRecipient[]) => {
+	const rows = recipients.map(recipient => {
+		const firstName = getRecipientGreetingName(recipient)
+		const attributes = JSON.stringify({ first_name: firstName })
+		return `${recipient.email},${escapeCsvCell(attributes)}`
+	})
+	return ['email,attributes', ...rows].join('\n')
+}
+
+export const buildAutomationInputs = (draft: CampaignAutomationDraft, ids: CampaignAutomationIds = {}) => {
+	const senderName = draft.senderEmail.split('@')[0] || draft.senderEmail
+
+	return {
+		group: {
+			create_type: 1,
+			name: draft.campaignName,
+			description: 'Created by AI Campaign Agent',
+			double_optin: 0,
+		},
+		subscribers: {
+			group_ids: [ids.groupId || 0],
+			file_data: '',
+			file_type: '',
+			contacts: buildContactsImportCsv(draft.recipients),
+			import_type: 2,
+			overwrite: 0,
+			default_active: 1,
+			status: 1,
+		},
+		template: {
+			temp_name: draft.campaignName,
+			add_type: 2,
+			html_content: convertBodyToEmailHtml(draft.body, draft.ctaUrl),
+			drag_data: '',
+		},
+		task: {
+			track_open: draft.trackOpen ? 1 : 0,
+			track_click: draft.trackClick ? 1 : 0,
+			addresser: draft.senderEmail,
+			full_name: senderName,
+			subject: draft.subject,
+			group_id: ids.groupId || 0,
+			template_id: ids.templateId || 0,
+			is_record: 1,
+			warmup: 0,
+			unsubscribe: 1,
+			threads: 0,
+			start_time: Math.floor(draft.sendAt / 1000),
+			remark: 'Created by AI Campaign Agent',
+			tag_ids: [],
+			tag_logic: 'OR',
+		},
+	}
+}

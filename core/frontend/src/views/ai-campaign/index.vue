@@ -65,9 +65,9 @@
 							<i class="i-mdi-shield-check-outline mr-6px"></i>
 							Run preflight
 						</n-button>
-						<n-button :disabled="!isReady" @click="showReadyMessage">
+						<n-button type="success" :loading="creatingCampaign" :disabled="!isReady" @click="handleCreateCampaign">
 							<i class="i-mdi-send-clock-outline mr-6px"></i>
-							Confirm scheduled send
+							Create scheduled campaign
 						</n-button>
 					</div>
 				</n-form>
@@ -141,6 +141,11 @@
 					Login and register conversions require the Flatkey website to call the existing
 					<code>/conversion</code> endpoint after a user lands from the email.
 				</n-alert>
+
+				<n-alert v-if="automationResult" type="success" :bordered="false" class="mt-16px">
+					Campaign created. Group #{{ automationResult.groupId }}, Template #{{ automationResult.templateId }},
+					Task #{{ automationResult.taskId }}.
+				</n-alert>
 			</section>
 		</div>
 	</div>
@@ -148,6 +153,7 @@
 
 <script lang="ts" setup>
 import { DataTableColumns, useMessage } from 'naive-ui'
+import { createAiCampaign } from '@/api/modules/aiCampaign'
 import {
 	buildPreflightChecks,
 	CampaignRecipient,
@@ -157,6 +163,8 @@ import {
 } from '@/utils/aiCampaign'
 
 const message = useMessage()
+const creatingCampaign = ref(false)
+const automationResult = ref<null | { groupId: number; templateId: number; taskId: number }>(null)
 
 const defaultBody = `Hi {{first_name}},
 
@@ -256,8 +264,34 @@ const runPreflight = () => {
 	}
 }
 
-const showReadyMessage = () => {
-	message.success('Campaign draft is ready. Create the scheduled task with these settings.')
+const buildCampaignDraft = () => ({
+	campaignName: form.campaignName,
+	senderEmail: form.senderEmail,
+	subject: form.subject,
+	body: form.body,
+	ctaUrl: form.ctaUrl,
+	recipients: recipients.value,
+	sendAt: form.sendAt || Date.now(),
+	trackOpen: form.trackOpen,
+	trackClick: form.trackClick,
+})
+
+const handleCreateCampaign = async () => {
+	if (!isReady.value) {
+		runPreflight()
+		return
+	}
+
+	try {
+		creatingCampaign.value = true
+		automationResult.value = await createAiCampaign(buildCampaignDraft())
+		message.success('Campaign group, template, and scheduled task were created.')
+	} catch (error) {
+		const detail = error instanceof Error ? error.message : 'Failed to create campaign.'
+		message.error(detail)
+	} finally {
+		creatingCampaign.value = false
+	}
 }
 </script>
 
@@ -440,4 +474,3 @@ const showReadyMessage = () => {
 	}
 }
 </style>
-
