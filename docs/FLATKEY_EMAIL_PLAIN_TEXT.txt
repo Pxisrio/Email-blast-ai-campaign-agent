@@ -1,0 +1,19 @@
+Subject: Cut your AI token bill by 40%
+
+Hi {{first_name}},
+
+If your team is using AI in production, you may be overpaying for the same LLM calls.
+
+For example, GPT-5.5 is $3 input / $18 output per 1M tokens on Flatkey, compared with $5 input / $30 output elsewhere.
+
+Same model. Same tokens. 40% lower cost.
+
+Flatkey gives AI builders one compatible API to access GPT, Claude, and 200+ models. Just change one base_url and keep your existing stack.
+
+You can try Flatkey here:
+https://flatkey.ai/keys?utm_source=newsletter&utm_medium=email&utm_campaign=us
+
+Best,
+Flatkey team
+
+New user registration xxxx

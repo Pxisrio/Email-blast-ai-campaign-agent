@@ -1,0 +1,148 @@
+export interface CampaignRecipient {
+	email: string
+	first_name: string
+	raw: Record<string, string>
+}
+
+export interface CampaignDraft {
+	senderEmail: string
+	subject: string
+	body: string
+	ctaUrl: string
+	recipients: CampaignRecipient[]
+	timezone: string
+	trackOpen: boolean
+	trackClick: boolean
+}
+
+export interface PreflightCheck {
+	key: string
+	label: string
+	passed: boolean
+	detail: string
+}
+
+const DEFAULT_GREETING_NAME = 'there'
+
+const splitCsvLine = (line: string) => {
+	const cells: string[] = []
+	let current = ''
+	let quoted = false
+
+	for (let index = 0; index < line.length; index += 1) {
+		const char = line[index]
+		const next = line[index + 1]
+
+		if (char === '"' && quoted && next === '"') {
+			current += '"'
+			index += 1
+		} else if (char === '"') {
+			quoted = !quoted
+		} else if (char === ',' && !quoted) {
+			cells.push(current.trim())
+			current = ''
+		} else {
+			current += char
+		}
+	}
+
+	cells.push(current.trim())
+	return cells
+}
+
+export const parseRecipientCsv = (csvText: string): CampaignRecipient[] => {
+	const lines = csvText
+		.split(/\r?\n/)
+		.map(line => line.trim())
+		.filter(Boolean)
+
+	if (lines.length < 2) return []
+
+	const headers = splitCsvLine(lines[0]).map(header => header.trim())
+	const emailIndex = headers.findIndex(header => header.toLowerCase() === 'email')
+	if (emailIndex === -1) return []
+
+	return lines
+		.slice(1)
+		.map(line => {
+			const cells = splitCsvLine(line)
+			const raw = headers.reduce<Record<string, string>>((acc, header, index) => {
+				acc[header] = cells[index]?.trim() ?? ''
+				return acc
+			}, {})
+
+			return {
+				email: raw.email || raw.Email || cells[emailIndex]?.trim() || '',
+				first_name: raw.first_name || raw.firstName || raw['First Name'] || '',
+				raw,
+			}
+		})
+		.filter(recipient => /.+@.+\..+/.test(recipient.email))
+}
+
+export const getRecipientGreetingName = (recipient: Pick<CampaignRecipient, 'first_name'>) => {
+	const name = recipient.first_name.trim()
+	return name || DEFAULT_GREETING_NAME
+}
+
+export const personalizeBody = (body: string, recipient: Pick<CampaignRecipient, 'first_name'>) => {
+	return body.replace(/\{\{\s*first_name\s*\}\}/gi, getRecipientGreetingName(recipient))
+}
+
+export const buildPreflightChecks = (draft: CampaignDraft): PreflightCheck[] => {
+	const hasFirstNameColumn = draft.recipients.some(recipient => recipient.first_name.trim())
+
+	return [
+		{
+			key: 'sender',
+			label: 'Gmail sender',
+			passed: /.+@.+\..+/.test(draft.senderEmail),
+			detail: draft.senderEmail || 'Add a Gmail sender before sending.',
+		},
+		{
+			key: 'subject',
+			label: 'Subject',
+			passed: draft.subject.trim().length > 0,
+			detail: draft.subject || 'Add a subject line.',
+		},
+		{
+			key: 'cta',
+			label: 'CTA link',
+			passed: /^https?:\/\//i.test(draft.ctaUrl),
+			detail: draft.ctaUrl || 'Add an http or https CTA link.',
+		},
+		{
+			key: 'recipients',
+			label: 'Recipient CSV',
+			passed: draft.recipients.length > 0,
+			detail: `${draft.recipients.length} valid recipient${draft.recipients.length === 1 ? '' : 's'} parsed.`,
+		},
+		{
+			key: 'personalization',
+			label: 'First-name personalization',
+			passed: draft.body.includes('{{first_name}}') || hasFirstNameColumn,
+			detail: hasFirstNameColumn
+				? 'first_name values found; empty names will use "there".'
+				: 'Add first_name values or keep the default fallback greeting.',
+		},
+		{
+			key: 'open_tracking',
+			label: 'Open tracking',
+			passed: draft.trackOpen,
+			detail: draft.trackOpen ? 'Open tracking is enabled.' : 'Enable open tracking.',
+		},
+		{
+			key: 'click_tracking',
+			label: 'Click tracking',
+			passed: draft.trackClick,
+			detail: draft.trackClick ? 'Click tracking is enabled.' : 'Enable click tracking.',
+		},
+		{
+			key: 'timezone',
+			label: 'US time zone',
+			passed: draft.timezone === 'America/New_York',
+			detail: draft.timezone,
+		},
+	]
+}
+

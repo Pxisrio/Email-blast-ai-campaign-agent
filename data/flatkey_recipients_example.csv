@@ -1,0 +1,3 @@
+email,attributes
+joanne@example.com,"{""first_name"": ""Joanne"", ""company"": ""Flatkey""}"
+sam@example.com,"{""first_name"": ""Sam"", ""company"": ""AI Builder Co""}"
