@@ -1,173 +1,300 @@
-<div align="center">
-  <a name="readme-top"></a>
-  <h1><a href="https://www.billionmail.com/" target="_blank">BillionMail 📧</a></h1>
+# Email Blast AI Campaign Agent 使用说明
 
+这是一个基于 BillionMail / Email-blast 改造的邮件自动化系统，用来完成：
 
-## An Open-Source MailServer, NewsLetter, Email Marketing Solution for Smarter Campaigns
+- 使用养好的 Gmail 账号自动发邮件
+- 按 `first_name` 自动个性化邮件正文
+- 默认按美国东部时间 `America/New_York` 发送
+- 自动开启 open tracking
+- 自动开启 click tracking
+- 查看 open rate 和 click through rate
+- 支持点击后的登录 / 注册转化回传
+- 新增一页式 `AI Campaign Agent` 页面，减少人工操作
 
-[![][license-shield]][license-link] [![][docs-shield]][docs-link] [![][github-release-shield]][github-release-link] [![][github-stars-shield]][github-stars-link]
+## 1. 下载代码
 
-English | [简体中文](README-zh_CN.md) | [日本語](README-ja.md) | [Türkçe](README-ja.md)
-</div>
-<br/>
-
-<div align="center">
-<a href="https://trendshift.io/repositories/13842" target="_blank"><img src="https://trendshift.io/api/badge/repositories/13842" alt="aaPanel%2FBillionMail | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-</div>
-
-## What is BillionMail?
-
-BillionMail is a **future open-source Mail server, Email marketing platform** designed to help businesses and individuals manage their email campaigns with ease. Whether you're sending newsletters, promotional emails, or transactional messages, this tool will provide **full control** over your email marketing efforts. With features like **advanced analytics**, and **customer management**, you'll be able to create, send, and track emails like a pro.
-
-![BillionMail Banner](https://www.billionmail.com/home.png?v1)
-
-# Just 3 steps to send a billion emails!
-**Billion emails. Any business. Guaranteed.**
-
-### Step 1️⃣ Install BillionMail: 
-✅ It takes **only 8️⃣ minutes** from installation to **✅ successful email sending**
-```shell
-cd /opt && git clone https://github.com/aaPanel/BillionMail && cd BillionMail && bash install.sh
+```bash
+git clone https://github.com/Pxisrio/Email-blast-ai-campaign-agent.git
+cd Email-blast-ai-campaign-agent
 ```
 
+## 2. 启动系统
 
-### Step 2️⃣: Connect Your Domain
-- Add the sending domain
-- Verify DNS records
-- Auto-enable free SSL
+先安装：
 
+- Docker Desktop
+- Docker Compose
+- Git
 
-### Step 3️⃣: Build Your Campaign
+然后执行：
 
-- Write or paste your email
-- Choose list & tags
-- Set send time or send now
-
-
-<div align="center">
-  <a href="https://www.youtube.com/embed/UHgxZa_9jGs?si=0-f1B5hDtcWImvQv" target="_blank">
-    <img src="https://img.youtube.com/vi/UHgxZa_9jGs/maxresdefault.jpg" alt="" width="80%">
-    <br />
-    <img src="https://www.iconfinder.com/icons/317714/download/png/16" alt="YouTube" width="16"/>
-    <b>Watch on Youtube</b>
-  </a>
-</div>
-
-
-## Other installation methods
-
-### One-click installation on aaPanel
-👉 https://www.aapanel.com/new/download.html  (Log in to ✅aaPanel --> 🐳Docker --> 1️⃣OneClick install)
-
-
-
-
-**Docker**
-```shell
-cd /opt && git clone https://github.com/aaPanel/BillionMail && cd BillionMail && cp env_init .env && docker compose up -d || docker-compose up -d
+```bash
+cp env_init .env
+docker compose up -d
 ```
 
-## Management script
-- Management help
+Windows PowerShell 用：
 
-  `bm help`
-
-- View Login default info
-
-  `bm default`
-
-- Show domain DNS record
-
-  `bm show-record`
-
-- Update BillionMail
-
-  `bm update`
-
-## Live Demo
-BillionMail Demo: [https://demo.billionmail.com/billionmail](https://demo.billionmail.com/billionmail)
-
-Username: `billionmail` 
-
-Password: `billionmail` 
-
-
-## WebMail
-
-BillionMail has integrated **RoundCube**, you can access WebMail via `/roundcube/`.
-
-## Why BillionMail?
-
-Most email marketing platforms are either **expensive**, **closed-source**, or **lack essential features**. BillionMail aims to be different:
-
-✅ **Fully Open-Source** – No hidden costs, no vendor lock-in.  
-📊 **Advanced Analytics** – Track email delivery, open rates, click-through rates, and more.  
-📧 **Unlimited Sending** – No restrictions on the number of emails you can send.  
-🎨 **Customizable Templates** – Custom professional marketing templates for reuse.
-🔒 **Privacy-First** – Your data stays with you, no third-party tracking.  
-🚀 **Self-Hosted** – Run it on your own server for complete control.  
-
-## How You Can Help 🌟
-
-BillionMail is a **community-driven project**, and we need your support to get started! Here's how you can help:
-
-1. **Star This Repository**: Show your interest by starring this repo.  
-2. **Spread the Word**: Share BillionMail with your network—developers, marketers, and open-source enthusiasts.  
-3. **Share Feedback**: Let us know what features you'd like to see in BillionMail by opening an issue or joining the discussion.  
-4. **Contribute**: Once development begins, we'll welcome contributions from the community. Stay tuned for updates!
-
----
-
-📧 **BillionMail – The Future of Open-Source Email Marketing.**
-
-## Issues
-
-If you encounter any issues or have feature requests, please [open an issue](https://github.com/aaPanel/BillionMail/issues). Be sure to include:
-
-- A clear description of the problem or request.
-- Steps to reproduce the issue (if applicable).
-- Screenshots or error logs (if applicable).
-
-## Install Now:
-✅It takes **only 8 minutes** from installation to **successful email sending**
-```shell
-cd /opt && git clone https://github.com/aaPanel/BillionMail && cd BillionMail && bash install.sh
+```powershell
+Copy-Item env_init .env
+docker compose up -d
 ```
 
+打开后台：
 
-**Install with Docker:** (Please install Docker and docker-compose-plugin manually, and modify .env file)
-```shell
-cd /opt && git clone https://github.com/aaPanel/BillionMail && cd BillionMail && cp env_init .env && docker compose up -d || docker-compose up -d
+```text
+http://localhost
 ```
 
-## Star History
+默认账号：
 
-[![Star History Chart](https://api.star-history.com/svg?repos=aapanel/billionmail&type=Date)](https://www.star-history.com/#aapanel/billionmail&Date)
+```text
+billion / billion
+```
 
-## License
+## 3. 配置 Gmail 发信账号
 
-BillionMail is licensed under the **AGPLv3 License**. This means you can:
+进入后台后，先配置养好的 Gmail。
 
-✅ Use the software for free.  
-✅ Modify and distribute the code.  
-✅ Use it privately without restrictions.
+SMTP：
 
-See the [LICENSE](LICENSE) file for more details.
+```text
+Host: smtp.gmail.com
+Port: 587
+Username: 你的 Gmail 地址
+Password: Google App Password
+```
 
----
+IMAP：
 
-<!-- BillionMail official link -->
-[docs-link]: https://www.billionmail.com/
+```text
+Host: imap.gmail.com
+Port: 993
+Username: 你的 Gmail 地址
+Password: Google App Password
+```
 
-<!-- BillionMail Other link-->
-[license-link]: https://www.gnu.org/licenses/agpl-3.0.html
-[github-release-link]: https://github.com/aaPanel/BillionMail/releases/latest
-[github-stars-link]: https://github.com/aaPanel/BillionMail
-[github-issues-link]: https://github.com/aaPanel/BillionMail/issues
+注意：不要用 Gmail 登录密码，要用 Google App Password。
 
-<!-- Shield link-->
-[docs-shield]: https://img.shields.io/badge/documentation-148F76
-[github-release-shield]: https://img.shields.io/github/v/release/aaPanel/BillionMail
-[github-stars-shield]: https://img.shields.io/github/stars/aaPanel/BillionMail?color=%231890FF&style=flat-square   
-[license-shield]: https://img.shields.io/github/license/aaPanel/BillionMail
+正式发送前先测试：
 
+```text
+1. SMTP 是否能发信
+2. IMAP 是否能连接
+3. 先给自己发一封测试邮件
+```
+
+## 4. 使用 AI Campaign Agent 页面
+
+登录后台后，打开左侧菜单：
+
+```text
+AI Campaign
+```
+
+页面里只需要填这些：
+
+```text
+Campaign name：活动名称
+Sender Gmail：发件 Gmail
+Send time：发送时间
+Subject：邮件标题
+Email body：邮件正文
+CTA link：邮件里的目标链接
+Recipients CSV：收件人 CSV
+```
+
+默认时区是：
+
+```text
+America/New_York
+```
+
+## 5. 收件人 CSV 格式
+
+CSV 至少包含：
+
+```csv
+email,first_name
+alex@example.com,Alex
+sam@example.com,Sam
+lee@example.com,
+```
+
+系统会自动把正文里的：
+
+```text
+Hi {{first_name}},
+```
+
+替换成：
+
+```text
+Hi Alex,
+Hi Sam,
+Hi there,
+```
+
+如果 `first_name` 为空，默认用：
+
+```text
+there
+```
+
+## 6. 创建 Flatkey 邮件活动
+
+邮件标题：
+
+```text
+Cut your AI token bill by 40%
+```
+
+邮件正文里可以使用：
+
+```text
+Hi {{first_name}},
+```
+
+CTA 链接：
+
+```text
+https://flatkey.ai/keys?utm_source=newsletter&utm_medium=email&utm_campaign=us
+```
+
+建议发送时间：
+
+```text
+08:00-10:00 America/New_York
+```
+
+## 7. 发送前自测
+
+在 `AI Campaign` 页面点击：
+
+```text
+Run preflight
+```
+
+系统会检查：
+
+```text
+Gmail sender 是否填写
+Subject 是否填写
+CTA link 是否是 http/https
+CSV 是否能解析出收件人
+first_name 是否可个性化
+open tracking 是否开启
+click tracking 是否开启
+时区是否是 America/New_York
+```
+
+全部通过后，再确认发送。
+
+建议发送顺序：
+
+```text
+1. 先发给自己
+2. 再发内部测试
+3. 再小批量 pilot
+4. 最后正式发送
+```
+
+## 8. 查看效果数据
+
+发送后重点看：
+
+```text
+发送数
+成功数
+失败数
+打开数
+open rate
+点击数
+click through rate / CTR
+click-to-open rate
+```
+
+这些数据来自邮件系统的 open tracking 和 click tracking。
+
+## 9. 登录 / 注册转化追踪
+
+邮件系统自己只能知道：
+
+```text
+谁打开了邮件
+谁点击了链接
+```
+
+如果要知道用户点击后有没有登录、注册，需要目标网站配合回传。
+
+用户点击邮件链接后，系统会追加：
+
+```text
+bm_campaign_id
+bm_message_id
+bm_recipient_hash
+```
+
+目标网站在注册成功后调用：
+
+```bash
+curl -X POST "https://你的Email系统域名/conversion" \
+  -d "event_type=register" \
+  -d "bm_campaign_id=123" \
+  -d "bm_message_id=abc123" \
+  -d "bm_recipient_hash=xxxx"
+```
+
+登录成功后调用：
+
+```bash
+curl -X POST "https://你的Email系统域名/conversion" \
+  -d "event_type=login" \
+  -d "bm_campaign_id=123" \
+  -d "bm_message_id=abc123" \
+  -d "bm_recipient_hash=xxxx"
+```
+
+## 10. 发布前检查
+
+正式发送前确认：
+
+```text
+[ ] Gmail SMTP 测试通过
+[ ] Gmail IMAP 测试通过
+[ ] 已给自己发测试邮件
+[ ] CSV 包含 email 和 first_name
+[ ] first_name 个性化正常
+[ ] CTA 链接能打开
+[ ] open tracking 已开启
+[ ] click tracking 已开启
+[ ] 发送时间是美国东部时间早上
+[ ] 收件人已去重
+[ ] 已排除退订和黑名单
+```
+
+## 11. 当前版本说明
+
+当前 `AI Campaign Agent` 是第一版一页式自动化入口。
+
+它已经完成：
+
+```text
+一页式 Campaign 配置
+CSV 解析
+first_name 自动替换
+first_name 为空时兜底 there
+发送前 preflight 检查
+open/click tracking 默认开启
+指标展示入口
+```
+
+后续可以继续接入：
+
+```text
+自动创建联系人组
+自动创建邮件模板
+自动创建定时发送任务
+自动选择健康 Gmail 账号
+自动生成发送后报告
+```
